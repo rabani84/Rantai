@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>RANTAI - Match 3</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;touch-action:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#111;font-family:Arial,sans-serif;user-select:none}
+#wrap{width:100vw;height:100dvh;display:flex;flex-direction:column;background:#111;padding:env(safe-area-inset-top) 6px env(safe-area-inset-bottom)}
+#topBar{display:flex;gap:6px;padding:6px 2px;align-items:center}
+.scoreBox{background:#1e1e1e;color:#fff;border-radius:12px;padding:6px 8px;text-align:center;flex:1;min-width:0}
+.scoreBox small{font-size:9px;color:#FFD700}
+.scoreBox b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#logo{font-size:24px;font-weight:900;flex:1;text-align:center}
+#logo span:nth-child(1){color:#FF69B4}#logo span:nth-child(2){color:#00BFFF}#logo span:nth-child(3){color:#FFA500}#logo span:nth-child(4){color:#32CD32}#logo span:nth-child(5){color:#FFD700}#logo span:nth-child(6){color:#FF4500}
+#msgBar{background:#FFD700;color:#000;text-align:center;font-weight:900;font-size:12px;padding:6px;border-radius:8px;margin:2px;min-height:28px;display:flex;align-items:center;justify-content:center}
+#msgBar.chain{background:#FF00FF;color:#fff}
+#stageBar{display:flex;gap:6px;padding:2px;align-items:center}
+#stageBadge{background:#FFD700;color:#000;font-weight:900;font-size:11px;padding:6px 8px;border-radius:20px;white-space:nowrap}
+#targetBar{flex:1;height:14px;background:#222;border-radius:20px;overflow:hidden;border:1px solid #444}
+#targetFill{height:100%;width:0%;background:linear-gradient(90deg,#00FF88,#FFD700);transition:width .3s}
+#targetTxt{font-size:10px;color:#fff;font-weight:900;white-space:nowrap}
+#midBar{display:flex;gap:6px;padding:4px 2px;align-items:center}
+#timerBar{flex:1;height:10px;background:#222;border-radius:20px;overflow:hidden}
+#timerFill{height:100%;width:100%;background:#00FF88}
+#selInfo{font-weight:900;font-size:11px;background:#222;color:#fff;padding:5px 8px;border-radius:20px;white-space:nowrap}
+#boardWrap{flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:100%;max-width:420px;aspect-ratio:1;background:#1a1a1a;padding:5px;border-radius:10px}
+.cell{aspect-ratio:1;background:#222;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.cell.pick{background:#00E5FF}
+.cell.match{background:#FFD700}
+.cell.match .link{transform:scale(1.15)}
+.cell.swapPick{background:#FF00FF}
+.cell.swapPick .link{transform:scale(1.15)}
+.link{width:68%;height:78%;border-radius:50%;border:5px solid;background:#111;display:flex;align-items:center;justify-content:center;will-change:transform;transition:transform .18s ease}
+.link i{width:42%;height:52%;border-radius:50%;background:#111;display:block}
+.cell.crushing .link{animation:pop .3s forwards}
+@keyframes pop{50%{transform:scale(1.3)}100%{transform:scale(0);opacity:0}}
+.cell.falling .link{animation:fall .35s}
+@keyframes fall{from{transform:translateY(-28px);opacity:0}to{transform:translateY(0);opacity:1}}
+.miniPopup{position:absolute;z-index:40;background:#000;color:#FFD700;border:2px solid #FFD700;border-radius:10px;padding:5px 9px;font-weight:900;font-size:15px;animation:up 1s forwards;white-space:nowrap;pointer-events:none}
+@keyframes up{to{transform:translate(-50%,-50px);opacity:0}}
+#modeBar{display:flex;gap:6px;padding:2px}
+.modeBtn{flex:1;padding:8px;border-radius:12px;background:#1e1e1e;color:#aaa;font-weight:900;font-size:12px;border:2px solid #333}
+.modeBtn.active{background:#FF00FF;color:#fff;border-color:#FF00FF}
+.modeBtn.activeChain{background:#FFD700;color:#000;border-color:#FFD700}
+#bottom{display:flex;gap:6px;padding:6px 2px 4px;justify-content:center;flex-wrap:wrap}
+button{border:none;border-radius:12px;padding:9px 11px;font-weight:900;font-size:11px}
+#hintBtn{background:#222;color:#00E5FF}
+#scrambleBtn{background:#0A2A99;color:#fff}
+#pauseBtn{background:#222;color:#fff}
+#scoreBtn{background:#FFD700;color:#000}
+#soundBtn{background:#222;color:#fff;font-size:15px;padding:8px 10px}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:50;display:none;align-items:center;justify-content:center;padding:20px;overflow:auto}
+#overlayBox{background:#1a1a1a;border:2px solid #FFD700;border-radius:16px;padding:18px;width:100%;max-width:340px;text-align:center;color:#fff}
+#scoreModal{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:60;display:none;align-items:center;justify-content:center;padding:20px}
+#scoreBox{background:#1a1a1a;border:2px solid #FFD700;border-radius:16px;padding:16px;width:100%;max-width:340px;color:#fff;max-height:85vh;overflow:auto}
+.tabBar{display:flex;gap:6px;margin:8px 0}
+.tabBtn{flex:1;padding:9px;border-radius:10px;background:#222;color:#aaa;font-weight:900;font-size:12px;border:2px solid #333}
+.tabBtn.active{background:#FFD700;color:#000;border-color:#FFD700}
+.rankRow{display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid #333;font-size:13px}
+.rankRow.me{background:#2a2a00;border:1px solid #FFD700;border-radius:8px}
+input{width:100%;padding:12px;border-radius:10px;border:none;background:#111;color:#fff;text-align:center;font-size:15px;margin:6px 0}
+#toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#000;color:#FFD700;padding:12px 18px;border-radius:14px;border:2px solid #FFD700;font-weight:900;font-size:16px;z-index:99;display:none;text-align:center}
+#stageClearBox{display:none;background:#FFD700;color:#000;border-radius:14px;padding:12px;margin:10px 0}
+#fbStatus{font-size:10px;color:#00FF88;margin-top:4px}
+</style>
+</head>
+<body>
+<div id="wrap">
+<div id="topBar">
+<div class="scoreBox"><small id="hudName">👤 -</small><b id="scoreEl">0</b></div>
+<div id="logo"><span>R</span><span>A</span><span>N</span><span>T</span><span>A</span><span>I</span></div>
+<div class="scoreBox"><small>MOVES</small><b id="movesEl">20</b></div>
+<button id="soundBtn">🔊</button>
+</div>
+<div id="stageBar">
+<div id="stageBadge">⭐ STAGE 1</div>
+<div id="targetBar"><div id="targetFill"></div></div>
+<div id="targetTxt">0 / 3,000</div>
+</div>
+<div id="msgBar">👆 SWIPE 1 RANTAI 1 PETAK - JADI 3 SEBARIS = CRUSH!</div>
+<div id="midBar">
+<div id="timerBar"><div id="timerFill"></div></div>
+<div id="selInfo">🔗 <span id="matchLen">0</span> • COMBO x<span id="comboEl">1</span></div>
+</div>
+<div id="modeBar">
+<button id="btnChain" class="modeBtn activeChain">🔗 MAIN</button>
+<button id="btnSwap" class="modeBtn">🔀 SWAP</button>
+</div>
+<div id="boardWrap"><div id="board"></div></div>
+<div id="bottom">
+<button id="hintBtn">💡 HINT</button>
+<button id="scrambleBtn">🔀 SHUFFLE</button>
+<button id="scoreBtn">🏆 SCORE</button>
+<button id="pauseBtn">⏸️ PAUSE</button>
+</div>
+<div style="text-align:center;font-size:10px;color:#666">© Rabani Amran • RANTAI © 2026 • Firebase: rantai-f4dc8</div>
+</div>
+
+<div id="overlay"><div id="overlayBox">
+<h1>⛓️ RANTAI</h1>
+<p style="font-size:12px;color:#aaa">Login ID + Password • Ranking Online</p>
+<p id="fbStatus">🟡 Connecting Firebase rantai-f4dc8...</p>
+<div id="loginBox">
+<input id="loginId" placeholder="ID - Cth: Rabani" maxlength="12" autocomplete="off">
+<input id="loginPass" type="password" placeholder="Password" maxlength="12" autocomplete="off">
+<div style="display:flex;gap:6px">
+<button id="showPassBtn" style="background:#222;color:#fff;flex:1">👁️ Tunjuk</button>
+<button id="resetIdBtn" style="background:#440000;color:#fff;flex:1">🗑️ Reset ID ni</button>
+</div>
+<button id="loginBtn" style="background:#FFD700;color:#000;width:100%;font-size:18px;padding:12px;margin-top:6px">🔐 LOGIN / DAFTAR</button>
+<p id="loginMsg" style="font-size:11px;color:#FFD700;margin-top:8px;min-height:16px"></p>
+<p style="font-size:11px;color:#888">ID baru = auto daftar.<br>ID lama + password betul = masuk balik.</p>
+</div>
+<div id="menuBox" style="display:none">
+<p id="welcomeTxt" style="font-weight:900"></p>
+<p id="stageTxt" style="font-size:13px;color:#FFD700"></p>
+<p id="bestTxt" style="font-size:12px;color:#aaa"></p>
+<div id="stageClearBox"><b>🎉 STAGE CLEAR!</b><br><span id="stageClearTxt"></span></div>
+<button id="playBtn" style="background:#FFD700;color:#000;width:100%;font-size:18px">▶️ MAIN STAGE <span id="playStageNo">1</span></button>
+<button id="menuScoreBtn" style="background:#222;color:#FFD700;width:100%;margin-top:6px">🏆 TENGOK SCORE / RANKING</button>
+<button id="logoutBtn" style="background:#222;color:#fff;width:100%;margin-top:6px">🚪 LOGOUT</button>
+</div>
+</div></div>
+
+<div id="scoreModal"><div id="scoreBox">
+<h3 style="text-align:center">🏆 SCORE & RANKING</h3>
+<p id="myScoreTxt" style="text-align:center;font-size:13px;color:#FFD700"></p>
+<div class="tabBar">
+<button id="tabRank" class="tabBtn active">🏆 RANKING<br><small style="font-weight:400">Ikut Stage</small></button>
+<button id="tabHigh" class="tabBtn">🔥 HIGH SCORE<br><small style="font-weight:400">Ikut Score</small></button>
+</div>
+<div id="scoreList"></div>
+<button id="closeScoreBtn" style="background:#FFD700;color:#000;width:100%;margin-top:10px">TUTUP</button>
+</div></div>
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, push, get, set, child } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// === FIREBASE BARU AWAK - rantai-f4dc8 ===
+const firebaseConfig = {
+  apiKey: "AIzaSyABcBGNQFNOhQSiIb8aijfb_q1m6PrtCJc",
+  authDomain: "rantai-f4dc8.firebaseapp.com",
+  projectId: "rantai-f4dc8",
+  storageBucket: "rantai-f4dc8.firebasestorage.app",
+  messagingSenderId: "336937886923",
+  appId: "1:336937886923:web:00567aaa0c93eb9e4ba74e",
+  measurementId: "G-TK1NGNSNQ4",
+  databaseURL: "https://rantai-f4dc8-default-rtdb.asia-southeast1.firebasedatabase.app"
+};
+let db=null;
+try{
+  const app = initializeApp(firebaseConfig);
+  db = getDatabase(app);
+  document.getElementById('fbStatus').textContent='🟢 Firebase rantai-f4dc8 Connected';
+  document.getElementById('fbStatus').style.color='#00FF88';
+}catch(e){
+  document.getElementById('fbStatus').textContent='🟠 Firebase offline - main local dulu';
+  document.getElementById('fbStatus').style.color='#FFA500';
+}
+
+const COLS=8, ROWS=8;
+const COLORS=['#FF1493','#0096FF','#FF8C00','#00C853','#FFD700'];
+const STAGES=[
+ {target:3000,moves:20},{target:6000,moves:18},{target:10000,moves:16},{target:15000,moves:15},{target:22000,moves:14},
+ {target:30000,moves:14},{target:40000,moves:13},{target:52000,moves:12},{target:66000,moves:12},{target:82000,moves:11}
+];
+let grid=[], score=0, stageScore=0, moves=20, combo=1, timeLeft=180, timerInt=null, playing=false, paused=false, busy=false, pick=null, touchStart=null, touchCell=null;
+let currentUser=null, currentStage=1, soundOn=true, mode='chain', swapPick=null, scoreTab='rank', rankingList=[], highscoreList=[];
+let boardEl=document.getElementById('board');
+let memStore={};
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return memStore[k]||null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){ memStore[k]=v; } }
+function lsRemove(k){ try{ localStorage.removeItem(k); }catch(e){ delete memStore[k]; } }
+
+// SOUND
+let audioCtx=null;
+function beep(f,dur,type,vol,delay){ if(!soundOn) return; try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); let t=audioCtx.currentTime+(delay||0); let o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(vol||0.15,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur); o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+dur); }catch(e){} }
+function sndSwap(){ beep(400,0.08,'square',0.08); }
+function sndSelect(){ beep(600,0.06,'sine',0.1); }
+function sndCrush(){ beep(800,0.12,'sine',0.18); beep(1200,0.12,'sine',0.12,0.06); }
+function sndCombo(){ beep(800,0.1,'sine',0.15); beep(1000,0.1,'sine',0.15,0.08); beep(1400,0.15,'sine',0.15,0.16); }
+function sndFail(){ beep(150,0.2,'sawtooth',0.1); }
+function sndWin(){ [523,659,784,1046].forEach((f,i)=>beep(f,0.25,'sine',0.15,i*0.12)); }
+function sndLose(){ [400,300,200].forEach((f,i)=>beep(f,0.25,'sine',0.12,i*0.15)); }
+document.getElementById('soundBtn').onclick=()=>{ soundOn=!soundOn; document.getElementById('soundBtn').textContent=soundOn?'🔊':'🔇'; if(soundOn) sndSelect(); };
+document.getElementById('showPassBtn').onclick=()=>{ let p=document.getElementById('loginPass'); p.type=p.type=='password'?'text':'password'; };
+document.getElementById('resetIdBtn').onclick=async()=>{
+  let id=document.getElementById('loginId').value.trim();
+  if(!id){ showToast('Taip ID nak reset dulu!'); return; }
+  if(!confirm('Padam ID '+id+'?')) return;
+  let users=JSON.parse(lsGet('rantai_users')||'{}'); delete users[id]; lsSet('rantai_users', JSON.stringify(users));
+  try{ if(db) await set(ref(db,'rantai_users/'+id), null); }catch(e){}
+  document.getElementById('loginMsg').textContent='✅ ID '+id+' dah padam.';
+  showToast('✅ ID '+id+' dah reset!');
+};
+
+// === LOGIN ID + PASSWORD - Firebase rantai-f4dc8 + Local backup ===
+document.getElementById('loginBtn').onclick=async()=>{
+  let id=document.getElementById('loginId').value.trim();
+  let pass=document.getElementById('loginPass').value.trim();
+  let msgEl=document.getElementById('loginMsg');
+  if(!id){ msgEl.textContent='⚠️ Isi ID dulu!'; showToast('⚠️ Isi ID dulu!'); sndFail(); return; }
+  if(!pass){ msgEl.textContent='⚠️ Isi Password dulu!'; showToast('⚠️ Isi Password dulu!'); sndFail(); return; }
+  if(pass.length<3){ msgEl.textContent='⚠️ Password min 3 huruf!'; return; }
+  msgEl.textContent='⏳ Checking...';
+  let storedPass=null, found=false;
+  // 1. Cuba Firebase dulu
+  try{
+    if(db){
+      let snap=await get(child(ref(db),'rantai_users/'+id));
+      if(snap.exists()){ found=true; storedPass=snap.val().password; }
+    }
+  }catch(e){}
+  // 2. Kalau Firebase takde / offline, pakai local
+  if(!found){
+    let users=JSON.parse(lsGet('rantai_users')||'{}');
+    if(users[id]){ found=true; storedPass=users[id]; }
+  }
+  if(found && storedPass!==pass){
+    msgEl.textContent='❌ Password salah untuk '+id+'. Cuba lagi / Reset ID ni.';
+    showToast('❌ Password salah!'); sndFail(); return;
+  }
+  if(!found){
+    // Daftar baru - simpan kat Firebase + Local
+    try{ if(db) await set(ref(db,'rantai_users/'+id), {password:pass, stage:1, created:Date.now()}); }catch(e){}
+    let users=JSON.parse(lsGet('rantai_users')||'{}'); users[id]=pass; lsSet('rantai_users', JSON.stringify(users));
+    msgEl.textContent='🎉 ID baru '+id+' dah daftar!';
+    showToast('🎉 Daftar berjaya! Hai '+id);
+  } else {
+    msgEl.textContent='👋 Selamat kembali '+id+'!';
+    showToast('👋 Selamat kembali '+id+'!');
+  }
+  currentUser=id; lsSet('rantai_current', id);
+  // Load Stage dari Firebase
+  try{
+    if(db){
+      let snap=await get(child(ref(db),'rantai_users/'+id));
+      if(snap.exists() && snap.val().stage) currentStage=snap.val().stage;
+    }
+  }catch(e){}
+  let prog=JSON.parse(lsGet('rantai_prog_'+id)||'{"stage":1}');
+  if(prog.stage>currentStage) currentStage=prog.stage;
+  let best=JSON.parse(lsGet('rantai_best_'+id)||'{"score":0}');
+  document.getElementById('loginBox').style.display='none';
+  document.getElementById('menuBox').style.display='block';
+  document.getElementById('welcomeTxt').textContent='👋 Hai, '+id+'!';
+  document.getElementById('stageTxt').textContent='Stage awak: Stage '+currentStage;
+  document.getElementById('bestTxt').textContent='High Score awak: '+(best.score||0).toLocaleString();
+  document.getElementById('playStageNo').textContent=currentStage;
+  document.getElementById('hudName').textContent='👤 '+id;
+  sndWin(); loadAllScores();
+};
+document.getElementById('logoutBtn').onclick=()=>{
+  currentUser=null; lsRemove('rantai_current');
+  document.getElementById('loginBox').style.display='block';
+  document.getElementById('menuBox').style.display='none';
+  document.getElementById('hudName').textContent='👤 -';
+  document.getElementById('loginId').value=''; document.getElementById('loginPass').value='';
+};
+
+// SCORE MODAL
+document.getElementById('scoreBtn').onclick=()=>openScoreModal();
+document.getElementById('menuScoreBtn').onclick=()=>openScoreModal();
+document.getElementById('closeScoreBtn').onclick=()=>closeScoreModal();
+document.getElementById('tabRank').onclick=()=>showTab('rank');
+document.getElementById('tabHigh').onclick=()=>showTab('high');
+document.getElementById('playBtn').onclick=()=>startGame();
+document.getElementById('hintBtn').onclick=()=>getHint();
+document.getElementById('scrambleBtn').onclick=()=>scramble();
+document.getElementById('pauseBtn').onclick=()=>togglePause();
+document.getElementById('btnChain').onclick=()=>setMode('chain');
+document.getElementById('btnSwap').onclick=()=>setMode('swap');
+
+function openScoreModal(){
+  if(playing){ paused=true; document.getElementById('pauseBtn').textContent='▶️ RESUME'; clearInterval(timerInt); }
+  document.getElementById('scoreModal').style.display='flex';
+  document.getElementById('myScoreTxt').textContent = currentUser ? ('Awak: '+currentUser+' • Score game ni: '+score.toLocaleString()+' • Stage: '+currentStage) : 'Login dulu untuk simpan score awak!';
+  showTab(scoreTab); loadAllScores();
+}
+function closeScoreModal(){
+  document.getElementById('scoreModal').style.display='none';
+  if(playing && paused){ paused=false; document.getElementById('pauseBtn').textContent='⏸️ PAUSE'; startTimer(); }
+}
+function showTab(tab){
+  scoreTab=tab;
+  document.getElementById('tabRank').classList.toggle('active', tab=='rank');
+  document.getElementById('tabHigh').classList.toggle('active', tab=='high');
+  renderScoreList();
+}
+function renderScoreList(){
+  let el=document.getElementById('scoreList');
+  let list = scoreTab=='rank' ? rankingList : highscoreList;
+  if(!list.length){ el.innerHTML='<p style="text-align:center;color:#888;font-size:12px">Belum ada data.<br>Main 1 game dulu!</p>'; return; }
+  el.innerHTML=list.slice(0,10).map((r,i)=>{
+    let medal=i==0?'🥇':i==1?'🥈':i==2?'🥉':'#'+(i+1);
+    let right = scoreTab=='rank' ? ('Stage '+(r.stage||1)) : r.score.toLocaleString();
+    let sub = scoreTab=='rank' ? ('Score: '+(r.score||0).toLocaleString()) : ('Stage '+(r.stage||1)+' • '+(r.date||''));
+    return '<div class="rankRow '+(r.nama==currentUser?'me':'')+'"><span><b>'+medal+' '+r.nama+'</b><br><small style="color:#aaa">'+sub+'</small></span><b style="color:#FFD700">'+right+'</b></div>';
+  }).join('');
+}
+async function loadAllScores(){
+  try{
+    if(db){
+      let s1=await get(child(ref(db),'rantai_ranking'));
+      if(s1.exists()) rankingList=Object.values(s1.val()).sort((a,b)=>(b.stage||1)-(a.stage||1) || (b.score||0)-(a.score||0));
+      let s2=await get(child(ref(db),'rantai_highscore'));
+      if(s2.exists()) highscoreList=Object.values(s2.val()).sort((a,b)=>b.score-a.score);
+    }
+  }catch(e){}
+  if(!rankingList.length) rankingList=JSON.parse(lsGet('rantai_ranking')||'[]');
+  if(!highscoreList.length) highscoreList=JSON.parse(lsGet('rantai_highscore')||'[]');
+  renderScoreList();
+}
+async function saveAllScores(){
+  if(!currentUser) return;
+  let entry={nama:currentUser, score:score, stage:currentStage, date:new Date().toLocaleDateString('ms-MY'), time:Date.now()};
+  // Local
+  let rank=JSON.parse(lsGet('rantai_ranking')||'[]');
+  let idx=rank.findIndex(x=>x.nama==currentUser);
+  if(idx>=0){ if(currentStage>rank[idx].stage || score>rank[idx].score) rank[idx]=entry; } else rank.push(entry);
+  rank.sort((a,b)=>(b.stage||1)-(a.stage||1) || (b.score||0)-(a.score||0)); rank=rank.slice(0,20);
+  lsSet('rantai_ranking', JSON.stringify(rank)); rankingList=rank;
+  let high=JSON.parse(lsGet('rantai_highscore')||'[]');
+  high.push(entry); high.sort((a,b)=>b.score-a.score); high=high.slice(0,20);
+  lsSet('rantai_highscore', JSON.stringify(high)); highscoreList=high;
+  let best=JSON.parse(lsGet('rantai_best_'+currentUser)||'{"score":0}');
+  if(score>best.score){ best.score=score; best.stage=currentStage; lsSet('rantai_best_'+currentUser, JSON.stringify(best)); }
+  // Firebase rantai-f4dc8 - 2 node asing
+  try{ if(db){ await push(ref(db,'rantai_ranking'), entry); await push(ref(db,'rantai_highscore'), entry); await set(ref(db,'rantai_users/'+currentUser+'/stage'), currentStage); } }catch(e){}
+  renderScoreList();
+}
+function setMode(m){
+  mode=m; swapPick=null; pick=null;
+  document.getElementById('btnChain').classList.toggle('activeChain', m=='chain');
+  document.getElementById('btnSwap').classList.toggle('active', m=='swap');
+  setMsg(m=='chain' ? '🔗 Mode MAIN - Swipe 1 petak untuk jadi 3!' : '🔀 Mode SWAP - Tap 2 rantai sebelah, dia slide tukar tempat!');
+  updateUI();
+}
+function rndColor(){ return Math.floor(Math.random()*COLORS.length); }
+function buildGrid(){
+  grid=[];
+  for(let r=0;r<ROWS;r++){
+    let row=[];
+    for(let c=0;c<COLS;c++){
+      let col; do{ col=rndColor(); }while((c>=2 && row[c-1]==col && row[c-2]==col)||(r>=2 && grid[r-1][c]==col && grid[r-2][c]==col));
+      row.push(col);
+    }
+    grid.push(row);
+  }
+  buildBoardDOM();
+}
+function buildBoardDOM(){
+  boardEl.innerHTML='';
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    let d=document.createElement('div'); d.className='cell'; d.dataset.r=r; d.dataset.c=c;
+    d.innerHTML='<div class="link" style="border-color:'+COLORS[grid[r][c]]+'"><i></i></div>';
+    boardEl.appendChild(d);
+  }
+  updateUI();
+}
+function updateUI(){
+  document.getElementById('scoreEl').innerText=score.toLocaleString();
+  document.getElementById('movesEl').innerText=moves;
+  document.getElementById('comboEl').innerText=combo;
+  let cfg=STAGES[Math.min(currentStage-1,9)];
+  document.getElementById('stageBadge').textContent='⭐ STAGE '+currentStage;
+  document.getElementById('targetFill').style.width=Math.min(100, stageScore/cfg.target*100)+'%';
+  document.getElementById('targetTxt').textContent=stageScore.toLocaleString()+' / '+cfg.target.toLocaleString();
+  let cells=boardEl.children;
+  for(let i=0;i<cells.length;i++){ let r=Math.floor(i/COLS), c=i%COLS; cells[i].classList.toggle('pick', pick && pick.r==r && pick.c==c); cells[i].classList.toggle('swapPick', swapPick && swapPick.r==r && swapPick.c==c); }
+}
+function setMsg(t, isChain){ let el=document.getElementById('msgBar'); el.textContent=t; el.classList.toggle('chain', !!isChain); }
+function getCellFromEvent(e){
+  let t=e.touches?e.touches[0]:e; let el=document.elementFromPoint(t.clientX,t.clientY);
+  if(!el) return null; let cell=el.closest('.cell'); if(!cell) return null;
+  return {r:+cell.dataset.r, c:+cell.dataset.c};
+}
+function onClickTap(e){
+  if(!playing||paused||busy) return;
+  let p=getCellFromEvent(e); if(!p) return;
+  if(mode=='swap'){ handleSwapTap(p); return; }
+  if(!pick){ pick=p; sndSelect(); updateUI(); setMsg('👆 Rantai dipilih - tap jiran sebelah untuk tukar!'); return; }
+  if(pick.r==p.r && pick.c==p.c){ pick=null; updateUI(); return; }
+  let isAdj=Math.abs(pick.r-p.r)+Math.abs(pick.c-p.c)==1;
+  if(!isAdj){ pick=p; updateUI(); return; }
+  let from={...pick}; pick=null; updateUI(); trySwap(from,p);
+}
+function onTouchStart(e){ if(!playing||paused||busy) return; let p=getCellFromEvent(e); if(!p) return; touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY}; touchCell=p; }
+function onTouchMove(e){ if(!touchStart) return; e.preventDefault(); }
+function onTouchEnd(e){
+  if(!touchStart||!touchCell){ touchStart=null; return; }
+  let dx=e.changedTouches[0].clientX-touchStart.x, dy=e.changedTouches[0].clientY-touchStart.y;
+  let from={...touchCell}; touchStart=null; touchCell=null;
+  if(Math.abs(dx)<24 && Math.abs(dy)<24) return;
+  if(mode=='swap') return;
+  let dir = Math.abs(dx)>Math.abs(dy) ? {r:0,c:dx>0?1:-1} : {r:dy>0?1:-1,c:0};
+  let to={r:from.r+dir.r, c:from.c+dir.c};
+  if(to.r<0||to.r>=ROWS||to.c<0||to.c>=COLS) return;
+  trySwap(from,to);
+}
+function handleSwapTap(p){
+  if(!swapPick){ swapPick=p; sndSelect(); updateUI(); setMsg('🔀 Rantai pertama dipilih (pink) - tap jiran sebelah dia!'); return; }
+  if(swapPick.r==p.r && swapPick.c==p.c){ swapPick=null; updateUI(); return; }
+  let isAdj=Math.abs(swapPick.r-p.r)+Math.abs(swapPick.c-p.c)==1;
+  if(!isAdj){ swapPick=p; updateUI(); return; }
+  let from={...swapPick}; swapPick=null; updateUI();
+  animateSwap(from, p, ()=>{
+    let tmp=grid[from.r][from.c]; grid[from.r][from.c]=grid[p.r][p.c]; grid[p.r][p.c]=tmp;
+    syncColors();
+    setTimeout(()=>{
+      let m=findMatches();
+      if(m.length>=3){ setMsg('🎉 SWAP jadi '+m.length+' sebaris! CRUSH!'); doCrushLoop(m); }
+      else setMsg('🔀 SWAP siap! Cuba swap lagi untuk jadi 3.');
+    }, 100);
+  });
+}
+function animateSwap(a,b,cb){
+  busy=true; sndSwap();
+  let elA=boardEl.children[a.r*COLS+a.c].querySelector('.link');
+  let elB=boardEl.children[b.r*COLS+b.c].querySelector('.link');
+  let w=boardEl.children[0].offsetWidth+3;
+  let dx=(b.c-a.c)*w, dy=(b.r-a.r)*w;
+  elA.style.transform='translate('+dx+'px,'+dy+'px) scale(1.15)';
+  elB.style.transform='translate('+(-dx)+'px,'+(-dy)+'px) scale(1.15)';
+  setTimeout(()=>{ elA.style.transform=''; elB.style.transform=''; busy=false; cb(); }, 230);
+}
+function trySwap(a,b){
+  if(busy) return; busy=true; moves--; sndSwap(); updateUI();
+  let elA=boardEl.children[a.r*COLS+a.c].querySelector('.link');
+  let elB=boardEl.children[b.r*COLS+b.c].querySelector('.link');
+  let w=boardEl.children[0].offsetWidth+3;
+  let dx=(b.c-a.c)*w, dy=(b.r-a.r)*w;
+  elA.style.transform='translate('+dx+'px,'+dy+'px)';
+  elB.style.transform='translate('+(-dx)+'px,'+(-dy)+'px)';
+  setTimeout(()=>{
+    elA.style.transform=''; elB.style.transform='';
+    let tmp=grid[a.r][a.c]; grid[a.r][a.c]=grid[b.r][b.c]; grid[b.r][b.c]=tmp; syncColors();
+    let matches=findMatches();
+    if(matches.length==0){
+      setTimeout(()=>{
+        let tmp2=grid[a.r][a.c]; grid[a.r][a.c]=grid[b.r][b.c]; grid[b.r][b.c]=tmp2; syncColors();
+        setMsg('❌ Tak jadi 3 - tolak balik!'); sndFail(); busy=false; updateUI();
+        if(moves<=0) checkStageEnd();
+      }, 100);
+      return;
+    }
+    setMsg('💥 Jadi '+matches.length+'! CRUSH!'); doCrushLoop(matches);
+  }, 200);
+}
+function findMatches(){
+  let set=new Set();
+  for(let r=0;r<ROWS;r++){ let c=0; while(c<COLS){ let col=grid[r][c], len=1; while(c+len<COLS && grid[r][c+len]==col) len++; if(len>=3 && col!==-1){ for(let k=0;k<len;k++) set.add(r+','+(c+k)); } c+=len; } }
+  for(let c=0;c<COLS;c++){ let r=0; while(r<ROWS){ let col=grid[r][c], len=1; while(r+len<ROWS && grid[r+len][c]==col) len++; if(len>=3 && col!==-1){ for(let k=0;k<len;k++) set.add((r+k)+','+c); } r+=len; } }
+  return [...set].map(s=>{ let [r,c]=s.split(',').map(Number); return {r,c}; });
+}
+function doCrushLoop(firstMatches){
+  let matches=firstMatches, chain=0;
+  function oneLoop(){
+    if(matches.length==0){
+      busy=false; combo=1; updateUI();
+      let cfg=STAGES[Math.min(currentStage-1,9)];
+      if(stageScore>=cfg.target){ stageClear(); return; }
+      if(moves<=0) checkStageEnd();
+      return;
+    }
+    chain++; combo=chain;
+    let pts=matches.length*100*chain; if(matches.length>=4) pts+=500; if(matches.length>=5) pts+=1000;
+    score+=pts; stageScore+=pts; updateUI();
+    if(chain>1) sndCombo(); else sndCrush();
+    let at=matches[0]; showMiniPopup('+'+pts.toLocaleString(), at);
+    setMsg(chain>1 ? '🔥 COMBO x'+chain+'! +'+pts.toLocaleString() : '💥 CRUSH! '+matches.length+' sebaris! +'+pts.toLocaleString(), chain>1);
+    document.getElementById('matchLen').innerText=matches.length;
+    matches.forEach(p=>{ boardEl.children[p.r*COLS+p.c].classList.add('match','crushing'); });
+    setTimeout(()=>{
+      matches.forEach(p=>{ grid[p.r][p.c]=-1; });
+      let falling=[];
+      for(let c=0;c<COLS;c++){
+        let vals=[]; for(let r=ROWS-1;r>=0;r--) if(grid[r][c]!==-1) vals.push(grid[r][c]);
+        while(vals.length<ROWS) vals.push(rndColor());
+        for(let r=ROWS-1,i=0;r>=0;r--,i++){ let old=grid[r][c]; grid[r][c]=vals[i]; if(old==-1) falling.push({r,c}); }
+      }
+      let cells=boardEl.children; for(let i=0;i<cells.length;i++) cells[i].classList.remove('match','crushing');
+      syncColors();
+      falling.forEach(p=>{ let el=boardEl.children[p.r*COLS+p.c]; el.classList.add('falling'); setTimeout(()=>el.classList.remove('falling'),360); });
+      updateUI();
+      setTimeout(()=>{ matches=findMatches(); oneLoop(); }, 400);
+    },320);
+  }
+  oneLoop();
+}
+function stageClear(){
+  playing=false; clearInterval(timerInt);
+  let bonus=moves*100; score+=bonus;
+  sndWin(); showToast('🎉 STAGE '+currentStage+' CLEAR! Bonus +'+bonus.toLocaleString());
+  saveAllScores();
+  currentStage++;
+  if(currentUser) lsSet('rantai_prog_'+currentUser, JSON.stringify({stage:currentStage}));
+  setTimeout(()=>{
+    document.getElementById('stageClearBox').style.display='block';
+    document.getElementById('stageClearTxt').textContent='Score: '+score.toLocaleString()+' • Bonus: +'+bonus.toLocaleString()+' • Next: Stage '+currentStage;
+    showMenu();
+  }, 1200);
+}
+function checkStageEnd(){
+  if(moves<=0){
+    playing=false; clearInterval(timerInt);
+    let cfg=STAGES[Math.min(currentStage-1,9)];
+    if(stageScore>=cfg.target){ stageClear(); return; }
+    sndLose(); saveAllScores();
+    showToast('😅 Moves habis! Try lagi Stage '+currentStage);
+    setTimeout(()=>showMenu(), 1200);
+  }
+}
+function syncColors(){
+  let cells=boardEl.children;
+  for(let i=0;i<cells.length;i++){ let r=Math.floor(i/COLS), c=i%COLS; cells[i].querySelector('.link').style.borderColor=COLORS[grid[r][c]]; }
+}
+function showMiniPopup(text, at){
+  let wrap=document.getElementById('boardWrap');
+  let br=boardEl.getBoundingClientRect(); let cellEl=boardEl.children[at.r*COLS+at.c]; let rect=cellEl.getBoundingClientRect();
+  let pop=document.createElement('div'); pop.className='miniPopup'; pop.textContent=text;
+  pop.style.left=(rect.left-br.left+rect.width/2)+'px'; pop.style.top=(rect.top-br.top)+'px';
+  wrap.appendChild(pop); setTimeout(()=>pop.remove(),1000);
+}
+function getHint(){
+  if(!playing||busy) return;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    for(let [dr,dc] of [[0,1],[1,0]]){
+      let nr=r+dr, nc=c+dc; if(nr>=ROWS||nc>=COLS) continue;
+      let tmp=grid[r][c]; grid[r][c]=grid[nr][nc]; grid[nr][nc]=tmp;
+      let m=findMatches(); tmp=grid[r][c]; grid[r][c]=grid[nr][nc]; grid[nr][nc]=tmp;
+      if(m.length>=3){ pick={r,c}; sndSelect(); updateUI(); setMsg('💡 HINT: Tolak ni '+(dc==1?'KE KANAN ➡️':'KE BAWAH ⬇️')+' - jadi 3!'); return; }
+    }
+  }
+  setMsg('😅 Takde jalan! Tekan SHUFFLE!');
+}
+function scramble(){
+  if(!playing) return;
+  for(let t=0;t<50;t++){
+    let all=[]; for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) all.push(grid[r][c]);
+    for(let i=all.length-1;i>0;i--){ let j=Math.floor(Math.random()*(i+1)); [all[i],all[j]]=[all[j],all[i]]; }
+    let k=0; for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) grid[r][c]=all[k++];
+    let has=false;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ for(let [dr,dc] of [[0,1],[1,0]]){ let nr=r+dr,nc=c+dc; if(nr>=ROWS||nc>=COLS) continue; let tmp=grid[r][c]; grid[r][c]=grid[nr][nc]; grid[nr][nc]=tmp; if(findMatches().length>=3) has=true; tmp=grid[r][c]; grid[r][c]=grid[nr][nc]; grid[nr][nc]=tmp; } }
+    if(has) break;
+  }
+  pick=null; swapPick=null; syncColors(); updateUI(); setMsg('🔀 SHUFFLE! Ada jalan baru!'); sndSwap();
+}
+function togglePause(){
+  if(!playing) return; paused=!paused;
+  document.getElementById('pauseBtn').textContent=paused?'▶️ RESUME':'⏸️ PAUSE';
+  setMsg(paused?'⏸️ PAUSE':'▶️ Sambung!');
+  if(paused) clearInterval(timerInt); else startTimer();
+}
+function startTimer(){
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{ if(paused) return; timeLeft--; document.getElementById('timerFill').style.width=Math.max(0,timeLeft/180*100)+'%'; if(timeLeft<=0){ clearInterval(timerInt); playing=false; sndLose(); saveAllScores(); showToast('⏰ Masa habis!'); setTimeout(()=>showMenu(),1000); } },1000);
+}
+function showMenu(){
+  playing=false; clearInterval(timerInt);
+  document.getElementById('overlay').style.display='flex';
+  if(!currentUser){ document.getElementById('loginBox').style.display='block'; document.getElementById('menuBox').style.display='none'; }
+  else {
+    document.getElementById('loginBox').style.display='none';
+    document.getElementById('menuBox').style.display='block';
+    document.getElementById('welcomeTxt').textContent='👋 Hai, '+currentUser+'!';
+    document.getElementById('stageTxt').textContent='Stage awak: Stage '+currentStage+' • Target: '+STAGES[Math.min(currentStage-1,9)].target.toLocaleString();
+    let best=JSON.parse(lsGet('rantai_best_'+currentUser)||'{"score":0}');
+    document.getElementById('bestTxt').textContent='High Score awak: '+(best.score||0).toLocaleString();
+    document.getElementById('playStageNo').textContent=currentStage;
+  }
+  loadAllScores();
+}
+function startGame(){
+  if(!currentUser){ showToast('⚠️ Login dulu!'); showMenu(); return; }
+  let cfg=STAGES[Math.min(currentStage-1,9)];
+  score=0; stageScore=0; moves=cfg.moves; combo=1; timeLeft=180; playing=true; paused=false; busy=false; pick=null; swapPick=null; mode='chain';
+  document.getElementById('btnChain').classList.add('activeChain'); document.getElementById('btnSwap').classList.remove('active');
+  document.getElementById('pauseBtn').textContent='⏸️ PAUSE';
+  document.getElementById('overlay').style.display='none';
+  document.getElementById('stageClearBox').style.display='none';
+  setMsg('⭐ STAGE '+currentStage+' - Target '+cfg.target.toLocaleString()+' dalam '+cfg.moves+' Moves!');
+  sndWin(); buildGrid(); startTimer();
+}
+function showToast(t){ let el=document.getElementById('toast'); el.textContent=t; el.style.display='block'; setTimeout(()=>el.style.display='none',1400); }
+boardEl.addEventListener('touchstart', onTouchStart, {passive:false});
+boardEl.addEventListener('touchmove', onTouchMove, {passive:false});
+boardEl.addEventListener('touchend', onTouchEnd, {passive:false});
+boardEl.addEventListener('click', onClickTap);
+buildGrid();
+let saved=lsGet('rantai_current');
+if(saved){ document.getElementById('loginId').value=saved; document.getElementById('loginMsg').textContent='ID lepas: '+saved+' - isi password lepas tu LOGIN.'; }
+document.getElementById('overlay').style.display='flex';
+</script>
+</body>
+</html>
